@@ -106,13 +106,13 @@ def patch_classes(
 class Patcher(ABC):
 
     @abstractmethod
-    def jar_file(self, root: str, name: str, alias: str) -> str: ...
+    def jar_file(self, root: str, name: str, alias: str | None) -> str: ...
 
     def patch(
         self,
         root: str,
         name: str,
-        alias: str,
+        alias: str | None,
         classes: Iterable[str],
         copied_classes_root: str,
     ) -> None:
@@ -126,10 +126,11 @@ class Patcher(ABC):
 
 class DefaultPatcher(Patcher):
 
-    def jar_file(self, root: str, name: str, alias: str) -> str:
-        f = f"{root}/{alias}"
-        if os.path.exists(f):
-            return f
+    def jar_file(self, root: str, name: str, alias: str | None) -> str:
+        if alias:
+            f = f"{root}/{alias}"
+            if os.path.exists(f):
+                return f
         f = f"{root}/{name}"
         if os.path.exists(f):
             return f
@@ -140,7 +141,7 @@ def run_copy_classes(args):
     with open(args["--conf"], "rb") as f:
         classes = tomllib.load(f)
     copier = DefaultCopier(args["<root-dir>"])
-    dst = args["--classes"]
+    dst = args["--classes"].rstrip("/")
     for jar, info in classes.items():
         copier.copy_classes(jar, dst, info["classes"])
 
@@ -149,13 +150,13 @@ def run_patch(args):
     with open(args["--conf"], "rb") as f:
         classes = tomllib.load(f)
     patcher = DefaultPatcher()
-    classes_root = args["--classes"]
+    classes_root = args["--classes"].rstrip("/")
     for jar, info in classes.items():
         for root in args["<ide-path>"]:
             patcher.patch(
-                root,
+                root.rstrip("/"),
                 jar,
-                info["alias"],
+                info.get("alias", None),
                 info["classes"],
                 classes_root,
             )
