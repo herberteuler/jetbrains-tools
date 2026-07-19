@@ -7,6 +7,9 @@ fi
 
 REPO_URL=https://github.com/JetBrains/intellij-community.git
 ROOT_DIR=$1
+while [[ $ROOT_DIR == */ ]]; do
+    ROOT_DIR=${ROOT_DIR%/}
+done
 BRANCH_NAME=$2
 RELEASE=$(echo "$BRANCH_NAME" | awk -F '[/.]' '{ print $2 }')
 PATCHES_DIR=$(readlink -f "$(dirname "$0")"/patches)
